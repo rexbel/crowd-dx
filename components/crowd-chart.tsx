@@ -32,7 +32,7 @@ export function CrowdChart({
                 {label}
                 {isAnswer && <span className="ml-2 text-sm font-semibold uppercase tracking-wide">Answer</span>}
                 {mine === i && (
-                  <span className="ml-2 rounded-full bg-signal-soft px-2 py-0.5 text-xs font-semibold text-signal align-middle">
+                  <span className="ml-2 whitespace-nowrap rounded-full bg-signal-soft px-2 py-0.5 text-xs font-semibold text-signal align-middle">
                     Your pick
                   </span>
                 )}
