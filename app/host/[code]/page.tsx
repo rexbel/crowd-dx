@@ -64,7 +64,7 @@ export default function HostPage() {
     <main className="flex min-h-dvh flex-col">
       <ContextBar>
         <Pill>Case {index + 1} of {cases.length}</Pill>
-        <Pill tone={room.revealed ? "right" : "signal"}>
+        <Pill tone={room.revealed ? "correct" : "signal"}>
           {room.revealed ? "Answer revealed" : `Clue ${room.step} of ${CLUE_COUNT}`}
         </Pill>
         <Pill>You are hosting</Pill>
@@ -73,10 +73,10 @@ export default function HostPage() {
       <div className="grid flex-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
         <section className="flex flex-col gap-4">
           <p className="text-sm font-semibold uppercase tracking-widest text-ink-faint">{kase.title}</p>
-          <ClueTimeline kase={kase} step={room.step} large />
+          <ClueTimeline kase={kase} step={room.step} revealed={room.revealed} large />
           {room.revealed && (
-            <div className="rounded-3xl bg-right-soft p-6">
-              <p className="font-display text-3xl font-semibold text-right">{kase.options[kase.answer]}</p>
+            <div className="rounded-3xl bg-correct-soft p-6">
+              <p className="font-display text-3xl font-semibold text-correct">{kase.options[kase.answer]}</p>
               <p className="mt-2 text-xl text-ink">{kase.teaching}</p>
             </div>
           )}

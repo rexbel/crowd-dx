@@ -74,7 +74,7 @@ export default function PlayerPage() {
     <main className="min-h-dvh pb-12">
       <ContextBar>
         <Pill>Room {room.code}</Pill>
-        <Pill tone={room.revealed ? "right" : "signal"}>
+        <Pill tone={room.revealed ? "correct" : "signal"}>
           {room.revealed ? "Answer revealed" : `Clue ${room.step} of ${CLUE_COUNT}`}
         </Pill>
       </ContextBar>
@@ -82,7 +82,7 @@ export default function PlayerPage() {
       <div className="mx-auto flex max-w-xl flex-col gap-8 px-5 pt-6">
         <div className="flex flex-col gap-1">
           <p className="text-sm font-semibold uppercase tracking-widest text-ink-faint">{kase.title}</p>
-          <ClueTimeline kase={kase} step={room.step} />
+          <ClueTimeline kase={kase} step={room.step} revealed={room.revealed} />
         </div>
 
         {room.revealed ? (
@@ -91,7 +91,7 @@ export default function PlayerPage() {
               {mine === null ? "The answer" : correct ? "You got it." : "Not this time."}
             </h2>
             <p className="text-lg">
-              <span className="font-semibold text-right">{kase.options[kase.answer]}</span>
+              <span className="font-semibold text-correct">{kase.options[kase.answer]}</span>
             </p>
             <p className="text-ink-soft">{kase.teaching}</p>
             <CrowdChart options={kase.options} counts={counts} answer={kase.answer} revealed mine={mine} />

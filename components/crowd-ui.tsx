@@ -20,14 +20,14 @@ export function ContextBar({ children }: { children?: React.ReactNode }) {
   );
 }
 
-export function Pill({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "signal" | "right" }) {
+export function Pill({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "signal" | "correct" }) {
   return (
     <span
       className={cn(
         "rounded-full px-2.5 py-1 text-xs font-semibold",
         tone === "plain" && "bg-white text-ink-soft ring-1 ring-line",
         tone === "signal" && "bg-signal-soft text-signal",
-        tone === "right" && "bg-right-soft text-right",
+        tone === "correct" && "bg-correct-soft text-correct",
       )}
     >
       {children}
@@ -36,7 +36,17 @@ export function Pill({ children, tone = "plain" }: { children: React.ReactNode; 
 }
 
 /** The case so far: the opener plus every clue revealed up to the current step. */
-export function ClueTimeline({ kase, step, large = false }: { kase: Case; step: number; large?: boolean }) {
+export function ClueTimeline({
+  kase,
+  step,
+  revealed = false,
+  large = false,
+}: {
+  kase: Case;
+  step: number;
+  revealed?: boolean;
+  large?: boolean;
+}) {
   return (
     <ol className={cn("flex flex-col", large ? "gap-4" : "gap-3")}>
       <li className={cn("font-display font-semibold leading-snug", large ? "text-3xl" : "text-xl")}>{kase.opener}</li>
@@ -64,7 +74,7 @@ export function ClueTimeline({ kase, step, large = false }: { kase: Case; step: 
           </li>
         );
       })}
-      {step < CLUE_COUNT && (
+      {!revealed && step < CLUE_COUNT && (
         <li className={cn("px-4 text-ink-faint", large ? "text-xl" : "text-sm")}>
           {CLUE_COUNT - step} more {CLUE_COUNT - step === 1 ? "clue" : "clues"} to come
         </li>

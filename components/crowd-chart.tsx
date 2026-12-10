@@ -28,7 +28,7 @@ export function CrowdChart({
         return (
           <div key={label} className="flex flex-col gap-1.5">
             <div className={cn("flex items-baseline justify-between gap-3", large ? "text-2xl" : "text-[15px]")}>
-              <span className={cn("font-medium", isAnswer && "text-right")}>
+              <span className={cn("font-medium", isAnswer && "text-correct")}>
                 {label}
                 {isAnswer && <span className="ml-2 text-sm font-semibold uppercase tracking-wide">Answer</span>}
                 {mine === i && (
@@ -43,7 +43,7 @@ export function CrowdChart({
               <div
                 className={cn(
                   "h-full rounded-full transition-[width] duration-700 ease-out",
-                  isAnswer ? "bg-right" : revealed ? "bg-ink-faint/50" : leading ? "bg-signal" : "bg-ink-faint",
+                  isAnswer ? "bg-correct" : revealed ? "bg-ink-faint/50" : leading ? "bg-signal" : "bg-ink-faint",
                 )}
                 style={{ width: `${pct}%` }}
               />
