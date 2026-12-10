@@ -10,7 +10,16 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
+        body: ["var(--font-body)", "system-ui", "sans-serif"],
+      },
       colors: {
+        paper: "#F4F1EC",
+        ink: { DEFAULT: "#1D1A2B", soft: "#5D5872", faint: "#8B87A3" },
+        line: "#E3DED6",
+        signal: { DEFAULT: "#2F5BFF", soft: "#E8EDFF" },
+        right: { DEFAULT: "#11865A", soft: "#E3F4EC" },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

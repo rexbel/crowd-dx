@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import type { Case } from "@/lib/crowd";
+import { CLUE_COUNT } from "@/lib/crowd";
+
+export function Wordmark() {
+  return (
+    <Link href="/" className="font-display text-lg font-semibold tracking-tight">
+      Crowd<span className="text-signal">Dx</span>
+    </Link>
+  );
+}
+
+export function ContextBar({ children }: { children?: React.ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-8">
+      <Wordmark />
+      <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">{children}</div>
+    </header>
+  );
+}
+
+export function Pill({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "signal" | "right" }) {
+  return (
+    <span
+      className={cn(
+        "rounded-full px-2.5 py-1 text-xs font-semibold",
+        tone === "plain" && "bg-white text-ink-soft ring-1 ring-line",
+        tone === "signal" && "bg-signal-soft text-signal",
+        tone === "right" && "bg-right-soft text-right",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** The case so far: the opener plus every clue revealed up to the current step. */
+export function ClueTimeline({ kase, step, large = false }: { kase: Case; step: number; large?: boolean }) {
+  return (
+    <ol className={cn("flex flex-col", large ? "gap-4" : "gap-3")}>
+      <li className={cn("font-display font-semibold leading-snug", large ? "text-3xl" : "text-xl")}>{kase.opener}</li>
+      {kase.clues.slice(0, step).map((clue, i) => {
+        const latest = i === step - 1;
+        return (
+          <li
+            key={i}
+            className={cn(
+              "flex gap-3 rounded-2xl p-4 transition-colors",
+              latest ? "bg-white shadow-sm ring-1 ring-signal/30" : "bg-white/60",
+              large && "p-5",
+            )}
+          >
+            <span
+              className={cn(
+                "shrink-0 font-semibold tabular-nums",
+                latest ? "text-signal" : "text-ink-faint",
+                large ? "text-xl" : "text-sm",
+              )}
+            >
+              Clue {i + 1}
+            </span>
+            <span className={cn(large ? "text-2xl" : "text-[15px]")}>{clue}</span>
+          </li>
+        );
+      })}
+      {step < CLUE_COUNT && (
+        <li className={cn("px-4 text-ink-faint", large ? "text-xl" : "text-sm")}>
+          {CLUE_COUNT - step} more {CLUE_COUNT - step === 1 ? "clue" : "clues"} to come
+        </li>
+      )}
+    </ol>
+  );
+}
+
+export function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex max-w-md flex-col gap-2 px-5 py-16 text-center">
+      <h1 className="font-display text-2xl font-semibold">{title}</h1>
+      {children && <div className="text-ink-soft">{children}</div>}
+    </div>
+  );
+}
+
+export const disclaimer = "Fictional patients for an educational game. Not medical advice.";

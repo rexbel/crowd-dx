@@ -10,77 +10,65 @@ create table public.cases (
   teaching text not null
 );
 
-create table public.rounds (
-  id int primary key default 1 check (id = 1),
-  case_id int not null references public.cases(id),
-  step int not null default 1,
+create table public.rooms (
+  code text primary key default upper(substr(md5(gen_random_uuid()::text), 1, 5)),
+  host_id uuid not null default auth.uid(),
+  case_id int not null default 1 references public.cases(id),
+  step int not null default 1 check (step between 1 and 4),
   revealed boolean not null default false,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create table public.guesses (
   id bigint generated always as identity primary key,
+  room_code text not null references public.rooms(code) on delete cascade,
   case_id int not null references public.cases(id),
-  step int not null,
-  choice int not null,
+  step int not null check (step between 1 and 4),
+  choice int not null check (choice between 0 and 9),
   user_id uuid not null default auth.uid(),
   created_at timestamptz not null default now(),
-  unique (case_id, step, user_id)
+  unique (room_code, case_id, step, user_id)
 );
+create index guesses_room_round on public.guesses (room_code, case_id, step);
 
 alter table public.cases enable row level security;
-alter table public.rounds enable row level security;
+alter table public.rooms enable row level security;
 alter table public.guesses enable row level security;
 
+-- Cases and rooms are readable by anyone with the link. Rooms hold no personal data.
 create policy "cases are public" on public.cases for select using (true);
-create policy "round is public" on public.rounds for select using (true);
+create policy "rooms are public" on public.rooms for select using (true);
+
+-- Any signed-in user (anonymous sign-ins included) can host a room; only the host controls it.
+create policy "host creates own room" on public.rooms for insert to authenticated
+  with check (host_id = (select auth.uid()));
+create policy "host controls own room" on public.rooms for update to authenticated
+  using (host_id = (select auth.uid())) with check (host_id = (select auth.uid()));
+
+-- Guess counts are public; a player may vote once per clue, only on the room's live clue,
+-- and only before the answer is revealed. The host may clear their room's votes.
 create policy "guesses are public" on public.guesses for select using (true);
-create policy "players add own guess" on public.guesses for insert to authenticated
-  with check (user_id = auth.uid());
-create policy "players change own guess" on public.guesses for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "player votes on live clue" on public.guesses for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and exists (select 1 from public.rooms r
+                where r.code = room_code and r.case_id = guesses.case_id
+                  and r.step = guesses.step and not r.revealed)
+  );
+create policy "player changes vote on live clue" on public.guesses for update to authenticated
+  using (user_id = (select auth.uid()))
+  with check (
+    user_id = (select auth.uid())
+    and exists (select 1 from public.rooms r
+                where r.code = room_code and r.case_id = guesses.case_id
+                  and r.step = guesses.step and not r.revealed)
+  );
+create policy "host clears room votes" on public.guesses for delete to authenticated
+  using (exists (select 1 from public.rooms r
+                 where r.code = room_code and r.host_id = (select auth.uid())));
 
--- Presenter PIN lives in a schema the API does not expose. Set it separately, never in git.
-create schema if not exists private;
-create table private.presenter (pin text not null);
-
-create or replace function public.set_round(p_pin text, p_case_id int, p_step int, p_revealed boolean)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not exists (select 1 from private.presenter where pin = p_pin) then
-    raise exception 'wrong presenter PIN';
-  end if;
-  update public.rounds
-     set case_id = p_case_id, step = p_step, revealed = p_revealed, updated_at = now()
-   where id = 1;
-end;
-$$;
-
-create or replace function public.reset_case(p_pin text, p_case_id int)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not exists (select 1 from private.presenter where pin = p_pin) then
-    raise exception 'wrong presenter PIN';
-  end if;
-  delete from public.guesses where case_id = p_case_id;
-  update public.rounds set case_id = p_case_id, step = 1, revealed = false, updated_at = now() where id = 1;
-end;
-$$;
-
-revoke all on function public.set_round(text, int, int, boolean) from public;
-revoke all on function public.reset_case(text, int) from public;
-grant execute on function public.set_round(text, int, int, boolean) to anon, authenticated;
-grant execute on function public.reset_case(text, int) to anon, authenticated;
-
-alter publication supabase_realtime add table public.guesses, public.rounds;
+alter publication supabase_realtime add table public.rooms, public.guesses;
 
 insert into public.cases (id, title, opener, clues, options, answer, teaching) values
 (1, 'The Breathless Barista',
@@ -117,4 +105,3 @@ insert into public.cases (id, title, opener, clues, options, answer, teaching) v
  2,
  'Thirst, frequent urination, and weight loss point to new type 1 diabetes. Without insulin the body burns fat, making acidic ketones: the fruity breath and the deep breathing.');
 
-insert into public.rounds (id, case_id, step, revealed) values (1, 1, 1, false);
