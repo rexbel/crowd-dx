@@ -15,7 +15,7 @@ export default function HostPage() {
   const [joinUrl, setJoinUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { state, room, kase, counts, setState } = useRoom(supabase, code, cases);
+  const { state, room, kase, counts, setState } = useRoom(supabase, code);
 
   useEffect(() => {
     ensureUser(supabase).then((u) => setUserId(u.id), (e) => setError(e.message));
@@ -56,6 +56,7 @@ export default function HostPage() {
       </Notice>
     );
 
+  const revealed = room.revealed && kase.answer !== null;
   const index = cases.findIndex((c) => c.id === kase.id);
   const nextCase = cases[(index + 1) % cases.length];
   const qr = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=0&data=${encodeURIComponent(joinUrl)}`;
@@ -64,8 +65,8 @@ export default function HostPage() {
     <main className="flex min-h-dvh flex-col">
       <ContextBar>
         <Pill>Case {index + 1} of {cases.length}</Pill>
-        <Pill tone={room.revealed ? "correct" : "signal"}>
-          {room.revealed ? "Answer revealed" : `Clue ${room.step} of ${CLUE_COUNT}`}
+        <Pill tone={revealed ? "correct" : "signal"}>
+          {revealed ? "Answer revealed" : `Clue ${room.step} of ${CLUE_COUNT}`}
         </Pill>
         <Pill>You are hosting</Pill>
       </ContextBar>
@@ -73,10 +74,10 @@ export default function HostPage() {
       <div className="grid flex-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
         <section className="flex flex-col gap-4">
           <p className="text-sm font-semibold uppercase tracking-widest text-ink-faint">{kase.title}</p>
-          <ClueTimeline kase={kase} step={room.step} revealed={room.revealed} large />
-          {room.revealed && (
+          <ClueTimeline kase={kase} step={room.step} revealed={revealed} large />
+          {revealed && (
             <div className="rounded-3xl bg-correct-soft p-6">
-              <p className="font-display text-3xl font-semibold text-correct">{kase.options[kase.answer]}</p>
+              <p className="font-display text-3xl font-semibold text-correct">{kase.options[kase.answer ?? 0]}</p>
               <p className="mt-2 text-xl text-ink">{kase.teaching}</p>
             </div>
           )}
@@ -97,23 +98,23 @@ export default function HostPage() {
 
           <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-line">
             <h2 className="mb-4 font-display text-2xl font-semibold">
-              {room.revealed ? "How the room voted" : "The room's diagnosis, live"}
+              {revealed ? "How the room voted" : "The room's diagnosis, live"}
             </h2>
-            <CrowdChart options={kase.options} counts={counts} answer={kase.answer} revealed={room.revealed} large />
+            <CrowdChart options={kase.options} counts={counts} answer={kase.answer ?? -1} revealed={revealed} large />
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {!room.revealed && room.step < CLUE_COUNT && (
+            {!revealed && room.step < CLUE_COUNT && (
               <HostButton primary disabled={busy} onClick={() => update({ step: room.step + 1 })}>
                 Reveal clue {room.step + 1}
               </HostButton>
             )}
-            {!room.revealed && (
+            {!revealed && (
               <HostButton primary={room.step === CLUE_COUNT} disabled={busy} onClick={() => update({ revealed: true })}>
                 Reveal the answer
               </HostButton>
             )}
-            {room.revealed && nextCase && (
+            {revealed && nextCase && (
               <HostButton primary disabled={busy} onClick={() => update({ case_id: nextCase.id, step: 1, revealed: false }, true)}>
                 Next case: {nextCase.title}
               </HostButton>

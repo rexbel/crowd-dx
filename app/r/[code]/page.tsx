@@ -5,13 +5,12 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { CrowdChart } from "@/components/crowd-chart";
 import { ClueTimeline, ContextBar, Notice, Pill, disclaimer } from "@/components/crowd-ui";
-import { CLUE_COUNT, ensureUser, useCases, useRoom, useSupabase } from "@/lib/crowd";
+import { CLUE_COUNT, ensureUser, useRoom, useSupabase } from "@/lib/crowd";
 import { cn } from "@/lib/utils";
 
 export default function PlayerPage() {
   const code = String(useParams<{ code: string }>().code ?? "").toUpperCase();
   const supabase = useSupabase();
-  const cases = useCases(supabase);
   const [userId, setUserId] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [mine, setMine] = useState<number | null>(null);
@@ -23,7 +22,7 @@ export default function PlayerPage() {
       .catch((e) => setAuthError(e.message));
   }, [supabase]);
 
-  const { state, room, kase, counts } = useRoom(supabase, code, cases);
+  const { state, room, kase, counts } = useRoom(supabase, code);
 
   // Load my existing vote for the live clue, so a refresh keeps "Your pick".
   useEffect(() => {
@@ -68,33 +67,34 @@ export default function PlayerPage() {
   if (state.status === "error") return <Notice title="Something went wrong">{state.message}</Notice>;
   if (!room || !kase) return <Notice title="Loading the case…" />;
 
-  const correct = room.revealed && mine === kase.answer;
+  const revealed = room.revealed && kase.answer !== null;
+  const correct = revealed && mine === kase.answer;
 
   return (
     <main className="min-h-dvh pb-12">
       <ContextBar>
         <Pill>Room {room.code}</Pill>
-        <Pill tone={room.revealed ? "correct" : "signal"}>
-          {room.revealed ? "Answer revealed" : `Clue ${room.step} of ${CLUE_COUNT}`}
+        <Pill tone={revealed ? "correct" : "signal"}>
+          {revealed ? "Answer revealed" : `Clue ${room.step} of ${CLUE_COUNT}`}
         </Pill>
       </ContextBar>
 
       <div className="mx-auto flex max-w-xl flex-col gap-8 px-5 pt-6">
         <div className="flex flex-col gap-1">
           <p className="text-sm font-semibold uppercase tracking-widest text-ink-faint">{kase.title}</p>
-          <ClueTimeline kase={kase} step={room.step} revealed={room.revealed} />
+          <ClueTimeline kase={kase} step={room.step} revealed={revealed} />
         </div>
 
-        {room.revealed ? (
+        {revealed ? (
           <section className="flex flex-col gap-4 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-line">
             <h2 className="font-display text-2xl font-semibold">
               {mine === null ? "The answer" : correct ? "You got it." : "Not this time."}
             </h2>
             <p className="text-lg">
-              <span className="font-semibold text-correct">{kase.options[kase.answer]}</span>
+              <span className="font-semibold text-correct">{kase.options[kase.answer ?? 0]}</span>
             </p>
             <p className="text-ink-soft">{kase.teaching}</p>
-            <CrowdChart options={kase.options} counts={counts} answer={kase.answer} revealed mine={mine} />
+            <CrowdChart options={kase.options} counts={counts} answer={kase.answer ?? -1} revealed mine={mine} />
           </section>
         ) : (
           <section className="flex flex-col gap-4">
@@ -124,7 +124,7 @@ export default function PlayerPage() {
             {mine !== null && (
               <div className="rounded-3xl bg-white p-5 ring-1 ring-line">
                 <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-ink-faint">The room right now</p>
-                <CrowdChart options={kase.options} counts={counts} answer={kase.answer} revealed={false} mine={mine} />
+                <CrowdChart options={kase.options} counts={counts} answer={kase.answer ?? -1} revealed={false} mine={mine} />
               </div>
             )}
           </section>

@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/logo";
 import type { Case } from "@/lib/crowd";
 import { CLUE_COUNT } from "@/lib/crowd";
 
 export function Wordmark() {
   return (
-    <Link href="/" className="font-display text-lg font-semibold tracking-tight">
-      Crowd<span className="text-signal">Dx</span>
+    <Link href="/" className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
+      <LogoMark />
+      <span>
+        Crowd<span className="text-signal">Dx</span>
+      </span>
     </Link>
   );
 }

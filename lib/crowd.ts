@@ -4,15 +4,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
+/** A room's case as the server releases it: only revealed clues, and the answer only after the reveal. */
 export type Case = {
   id: number;
   title: string;
   opener: string;
   clues: string[];
   options: string[];
-  answer: number;
-  teaching: string;
+  answer: number | null;
+  teaching: string | null;
 };
+
+export type CaseSummary = { id: number; title: string };
 
 export type Room = {
   code: string;
@@ -38,15 +41,33 @@ export function useSupabase() {
 }
 
 export function useCases(supabase: SupabaseClient) {
-  const [cases, setCases] = useState<Case[]>([]);
+  const [cases, setCases] = useState<CaseSummary[]>([]);
   useEffect(() => {
     supabase
       .from("cases")
-      .select("*")
+      .select("id, title")
       .order("id")
-      .then(({ data }) => setCases((data as Case[]) ?? []));
+      .then(({ data }) => setCases((data as CaseSummary[]) ?? []));
   }, [supabase]);
   return cases;
+}
+
+/** Ask the database for the room's case. It decides what this room is allowed to see. */
+async function fetchRoomCase(supabase: SupabaseClient, room: Room): Promise<Case | null> {
+  const rpc = await supabase.rpc("room_case", { p_code: room.code });
+  if (!rpc.error && rpc.data) return rpc.data as Case;
+  // Fallback for a database that has not been upgraded to room_case() yet.
+  const { data } = await supabase.from("cases").select("*").eq("id", room.case_id).maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    title: data.title,
+    opener: data.opener,
+    options: data.options,
+    clues: (data.clues as string[]).slice(0, room.step),
+    answer: room.revealed ? data.answer : null,
+    teaching: room.revealed ? data.teaching : null,
+  };
 }
 
 type RoomState =
@@ -56,14 +77,26 @@ type RoomState =
   | { status: "ready"; room: Room };
 
 /** Live room state plus live vote counts for the room's current clue. */
-export function useRoom(supabase: SupabaseClient, code: string | null, cases: Case[]) {
+export function useRoom(supabase: SupabaseClient, code: string | null) {
   const [state, setState] = useState<RoomState>({ status: "loading" });
   const [counts, setCounts] = useState<number[]>([]);
   const [tick, setTick] = useState(0);
 
   const room = state.status === "ready" ? state.room : null;
-  const kase = cases.find((c) => c.id === room?.case_id) ?? null;
+  const [kase, setKase] = useState<Case | null>(null);
   const optionCount = kase?.options.length ?? 0;
+
+  // Refetch the case whenever the host changes case, clue, or reveals the answer.
+  useEffect(() => {
+    if (!room) return;
+    let current = true;
+    fetchRoomCase(supabase, room).then((c) => {
+      if (current && c) setKase(c);
+    });
+    return () => {
+      current = false;
+    };
+  }, [supabase, room?.code, room?.case_id, room?.step, room?.revealed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!code) return;

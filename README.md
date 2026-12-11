@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="Crowd Dx" width="260">
+
 # Crowd Dx
 
 **Can a whole room diagnose a mystery patient?** Crowd Dx is a live group game. A host opens a room, reveals clues about a fictional patient one at a time, and everyone guesses the diagnosis from their phone. The room's answer shifts live on the big screen until the reveal.
@@ -41,7 +43,7 @@ There are three cases: The Breathless Barista, The Marathon Mystery, and The Swe
 
 ### Who can do what (enforced by RLS)
 
-- Anyone can read cases, rooms, and vote counts.
+- Anyone can read the case list, rooms, and vote counts. Clues are released one at a time, and the answer only after the reveal, through a database function.
 - Any signed-in visitor can host a room. **Only the host** can advance clues, reveal the answer, or clear votes in that room.
 - A player gets **one vote per clue**, can change it, and can only vote on the room's **current** clue, **before** the answer is revealed.
 - Nobody can create a room in someone else's name.
@@ -54,7 +56,7 @@ cp .env.example .env.local   # add your Supabase project URL and publishable key
 npm run dev
 ```
 
-In your Supabase project: run `supabase/migrations/0001_crowd_dx.sql` in the SQL Editor, and turn on **Allow anonymous sign-ins** under Authentication.
+In your Supabase project: run both files in `supabase/migrations/` in the SQL Editor, in order, and turn on **Allow anonymous sign-ins** under Authentication.
 
 ## Stack
 
