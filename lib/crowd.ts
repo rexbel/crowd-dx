@@ -67,6 +67,11 @@ export function useRoom(supabase: SupabaseClient, code: string | null, cases: Ca
 
   useEffect(() => {
     if (!code) return;
+    // Room codes are 5 letters or digits; reject anything else before it reaches a query or filter.
+    if (!/^[A-Z0-9]{5}$/.test(code)) {
+      setState({ status: "missing" });
+      return;
+    }
     let active = true;
     supabase
       .from("rooms")
