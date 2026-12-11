@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { computeRevealStats, type Guess, type RevealStats } from "@/lib/logic";
 
 /** A room's case as the server releases it: only revealed clues, and the answer only after the reveal. */
 export type Case = {
@@ -76,11 +77,17 @@ type RoomState =
   | { status: "error"; message: string }
   | { status: "ready"; room: Room };
 
-/** Live room state plus live vote counts for the room's current clue. */
-export function useRoom(supabase: SupabaseClient, code: string | null) {
+/** Live room state, live vote counts for the current clue, and how many players are here (Realtime Presence). */
+export function useRoom(
+  supabase: SupabaseClient,
+  code: string | null,
+  viewer: { userId: string | null; role: "host" | "player" },
+) {
   const [state, setState] = useState<RoomState>({ status: "loading" });
   const [counts, setCounts] = useState<number[]>([]);
+  const [players, setPlayers] = useState(0);
   const [tick, setTick] = useState(0);
+  const { userId, role } = viewer;
 
   const room = state.status === "ready" ? state.room : null;
   const [kase, setKase] = useState<Case | null>(null);
@@ -99,7 +106,7 @@ export function useRoom(supabase: SupabaseClient, code: string | null) {
   }, [supabase, room?.code, room?.case_id, room?.step, room?.revealed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!code) return;
+    if (!code || !userId) return;
     // Room codes are 5 letters or digits; reject anything else before it reaches a query or filter.
     if (!/^[A-Z0-9]{5}$/.test(code)) {
       setState({ status: "missing" });
@@ -118,8 +125,12 @@ export function useRoom(supabase: SupabaseClient, code: string | null) {
         else setState({ status: "ready", room: data as Room });
       });
 
-    const channel = supabase
-      .channel(`room-${code}`)
+    const channel = supabase.channel(`room-${code}`, { config: { presence: { key: userId } } });
+    const countPlayers = () => {
+      const present = channel.presenceState<{ role: string }>();
+      setPlayers(Object.values(present).filter((metas) => metas.some((m) => m.role === "player")).length);
+    };
+    channel
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "rooms", filter: `code=eq.${code}` },
@@ -130,12 +141,15 @@ export function useRoom(supabase: SupabaseClient, code: string | null) {
         { event: "*", schema: "public", table: "guesses", filter: `room_code=eq.${code}` },
         () => setTick((t) => t + 1),
       )
-      .subscribe();
+      .on("presence", { event: "sync" }, countPlayers)
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") channel.track({ role });
+      });
     return () => {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [supabase, code]);
+  }, [supabase, code, userId, role]);
 
   const loadCounts = useCallback(async () => {
     if (!room || !optionCount) return;
@@ -154,5 +168,28 @@ export function useRoom(supabase: SupabaseClient, code: string | null) {
     loadCounts();
   }, [loadCounts, tick]);
 
-  return { state, room, kase, counts, setState };
+  return { state, room, kase, counts, players, setState };
+}
+
+/** After the reveal, load every vote in the case once and summarise it. */
+export function useRevealStats(supabase: SupabaseClient, room: Room | null, kase: Case | null, userId: string | null) {
+  const [stats, setStats] = useState<RevealStats | null>(null);
+  const answer = kase?.answer ?? null;
+  useEffect(() => {
+    setStats(null);
+    if (!room || !room.revealed || answer === null) return;
+    let current = true;
+    supabase
+      .from("guesses")
+      .select("user_id, step, choice")
+      .eq("room_code", room.code)
+      .eq("case_id", room.case_id)
+      .then(({ data }) => {
+        if (current && data) setStats(computeRevealStats(data as Guess[], answer, room.step, userId));
+      });
+    return () => {
+      current = false;
+    };
+  }, [supabase, room?.code, room?.case_id, room?.step, room?.revealed, answer, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return stats;
 }

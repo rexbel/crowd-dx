@@ -16,10 +16,10 @@ export default {
       },
       colors: {
         paper: "#F4F1EC",
-        ink: { DEFAULT: "#1D1A2B", soft: "#5D5872", faint: "#8B87A3" },
+        ink: { DEFAULT: "#1D1A2B", soft: "#5D5872", faint: "#6B6782" },
         line: "#E3DED6",
-        signal: { DEFAULT: "#2F5BFF", soft: "#E8EDFF" },
-        correct: { DEFAULT: "#11865A", soft: "#E3F4EC" },
+        signal: { DEFAULT: "#2F5BFF", soft: "#E8EDFF", ink: "#2448E0" },
+        correct: { DEFAULT: "#0B7049", soft: "#E3F4EC" },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {
@@ -61,6 +61,10 @@ export default {
           "5": "hsl(var(--chart-5))",
         },
       },
+      keyframes: {
+        "drop-in": { from: { transform: "translateY(-110%)", opacity: "0" }, to: { transform: "none", opacity: "1" } },
+      },
+      animation: { "drop-in": "drop-in 360ms cubic-bezier(.2,.8,.2,1)" },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

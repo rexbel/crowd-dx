@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/logo";
@@ -30,7 +33,7 @@ export function Pill({ children, tone = "plain" }: { children: React.ReactNode; 
       className={cn(
         "rounded-full px-2.5 py-1 text-xs font-semibold",
         tone === "plain" && "bg-white text-ink-soft ring-1 ring-line",
-        tone === "signal" && "bg-signal-soft text-signal",
+        tone === "signal" && "bg-signal-soft text-signal-ink",
         tone === "correct" && "bg-correct-soft text-correct",
       )}
     >
@@ -39,7 +42,7 @@ export function Pill({ children, tone = "plain" }: { children: React.ReactNode; 
   );
 }
 
-/** The case so far: the opener plus every clue revealed up to the current step. */
+/** The case so far: the opener (the page heading) plus every clue revealed up to the current step. */
 export function ClueTimeline({
   kase,
   step,
@@ -52,39 +55,53 @@ export function ClueTimeline({
   large?: boolean;
 }) {
   return (
-    <ol className={cn("flex flex-col", large ? "gap-4" : "gap-3")}>
-      <li className={cn("font-display font-semibold leading-snug", large ? "text-3xl" : "text-xl")}>{kase.opener}</li>
-      {kase.clues.slice(0, step).map((clue, i) => {
-        const latest = i === step - 1;
-        return (
-          <li
-            key={i}
-            className={cn(
-              "flex gap-3 rounded-2xl p-4 transition-colors",
-              latest ? "bg-white shadow-sm ring-1 ring-signal/30" : "bg-white/60",
-              large && "p-5",
-            )}
-          >
-            <span
+    <div className={cn("flex flex-col", large ? "gap-4" : "gap-3")}>
+      <h1 className={cn("font-display font-semibold leading-snug", large ? "text-3xl" : "text-xl")}>{kase.opener}</h1>
+      <ol className={cn("flex flex-col", large ? "gap-4" : "gap-3")} aria-label="Clues so far">
+        {kase.clues.slice(0, step).map((clue, i) => {
+          const latest = i === step - 1;
+          return (
+            <li
+              key={i}
+              id={`clue-${i + 1}`}
               className={cn(
-                "shrink-0 font-semibold tabular-nums",
-                latest ? "text-signal" : "text-ink-faint",
-                large ? "text-xl" : "text-sm",
+                "flex scroll-mt-24 gap-3 rounded-2xl p-4 transition-colors",
+                latest ? "bg-white shadow-sm ring-1 ring-signal/30" : "bg-white/60",
+                large && "p-5",
               )}
             >
-              Clue {i + 1}
-            </span>
-            <span className={cn(large ? "text-2xl" : "text-[15px]")}>{clue}</span>
-          </li>
-        );
-      })}
+              <span
+                className={cn(
+                  "shrink-0 font-semibold tabular-nums",
+                  latest ? "text-signal-ink" : "text-ink-faint",
+                  large ? "text-xl" : "text-sm",
+                )}
+              >
+                Clue {i + 1}
+              </span>
+              <span className={cn(large ? "text-2xl" : "text-[15px]")}>{clue}</span>
+            </li>
+          );
+        })}
+      </ol>
       {!revealed && step < CLUE_COUNT && (
-        <li className={cn("px-4 text-ink-faint", large ? "text-xl" : "text-sm")}>
+        <p className={cn("px-4 text-ink-faint", large ? "text-xl" : "text-sm")}>
           {CLUE_COUNT - step} more {CLUE_COUNT - step === 1 ? "clue" : "clues"} to come
-        </li>
+        </p>
       )}
-    </ol>
+    </div>
   );
+}
+
+/** Sets the browser tab title for the screen, e.g. "Room A4467 · Crowd Dx". */
+export function usePageTitle(title: string) {
+  useEffect(() => {
+    const previous = document.title;
+    document.title = title;
+    return () => {
+      document.title = previous;
+    };
+  }, [title]);
 }
 
 export function Notice({ title, children }: { title: string; children?: React.ReactNode }) {
