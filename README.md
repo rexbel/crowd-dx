@@ -6,7 +6,19 @@
 
 Built solo in 90 minutes at [Supabase Builder Day NYC](https://supabase.com/builderday) on December 10, 2026. [Project page](https://supabase.com/builderday/city/new-york/p/crowd-dx-diagnose-a-mystery-patient-tog).
 
-![Crowd Dx home page: join a room with a code, or host one](docs/screenshots/01-home.png)
+![Host screen: the clues so far, a QR code to join, and the room's live diagnosis chart](docs/screenshots/02-host-live.png)
+
+## Screenshots
+
+| The big screen after the reveal | A player's phone |
+|---|---|
+| ![Host screen after the reveal, with the answer, a teaching point, and how the room voted](docs/screenshots/04-host-reveal.png) | <img src="docs/screenshots/03-player-vote.png" alt="Phone screen: clues, diagnosis buttons, and the room's live chart" width="260"> |
+
+| Home | The reveal on a phone |
+|---|---|
+| ![Home page: join a room with a code, or host one](docs/screenshots/01-home.png) | <img src="docs/screenshots/05-player-reveal.png" alt="Phone screen after the reveal: You got it, the answer, and the room's votes" width="260"> |
+
+The votes in these screenshots are test data.
 
 ## How it works
 
